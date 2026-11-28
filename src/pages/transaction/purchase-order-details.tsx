@@ -678,16 +678,26 @@ export function PurchaseOrderDetails() {
   return (
     <div>
 
-      <div className="flex gap-4 border-b mb-4">
+      <div className="inline-flex items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/80 shadow-2xs mb-2.5">
         <button
-          className={`pb-2 px-4 ${activeSubTab === "open" ? "border-b-2 border-blue-500 text-blue-500 font-semibold" : "text-gray-600"}`}
+          type="button"
           onClick={() => handleSubTabChange("open")}
+          className={`rounded-lg px-3.5 py-1 text-xs font-semibold transition-all ${
+            activeSubTab === "open"
+              ? "bg-[#082A59] text-white shadow-sm"
+              : "text-slate-600 hover:text-[#082A59] hover:bg-white/60"
+          }`}
         >
           Open
         </button>
         <button
-          className={`pb-2 px-4 ${activeSubTab === "completed" ? "border-b-2 border-blue-500 text-blue-500 font-semibold" : "text-gray-600"}`}
+          type="button"
           onClick={() => handleSubTabChange("completed")}
+          className={`rounded-lg px-3.5 py-1 text-xs font-semibold transition-all ${
+            activeSubTab === "completed"
+              ? "bg-[#008F8C] text-white shadow-sm"
+              : "text-slate-600 hover:text-[#008F8C] hover:bg-white/60"
+          }`}
         >
           Completed
         </button>

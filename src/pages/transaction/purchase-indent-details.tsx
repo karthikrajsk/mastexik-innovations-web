@@ -165,9 +165,15 @@ export function PurchaseIndentDetails() {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-4 border-b">
+      <div className="inline-flex items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/80 shadow-2xs mb-1">
         {TABS.map((tab) => {
           const isActive = statusFilter === tab.value;
+          const activeStyle =
+            tab.label === "Approved"
+              ? "bg-[#008F8C] text-white shadow-sm"
+              : tab.label === "Draft"
+              ? "bg-slate-700 text-white shadow-sm"
+              : "bg-[#082A59] text-white shadow-sm";
           return (
             <button
               key={tab.label}
@@ -176,10 +182,10 @@ export function PurchaseIndentDetails() {
                 setStatusFilter(tab.value);
                 resetPage();
               }}
-              className={`px-4 pb-2 transition-colors ${
+              className={`rounded-lg px-3.5 py-1 text-xs font-semibold transition-all ${
                 isActive
-                  ? "border-b-2 border-blue-500 font-semibold text-blue-600"
-                  : "text-gray-600 hover:text-gray-900"
+                  ? activeStyle
+                  : "text-slate-600 hover:text-slate-900 hover:bg-white/60"
               }`}
             >
               {tab.label}

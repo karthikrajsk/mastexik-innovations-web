@@ -79,38 +79,14 @@ export default function SalesOrderManagement() {
   // const [activeTab, setActiveTab] = useState("domestic");
 
   return (
-    <div className="p-6 pt-16">
-      {/* <h1 className="text-2xl font-semibold mb-4">Sales Order Management</h1> */}
-
-      {/* Tabs */}
-      <div className="flex gap-4 border-b mb-6">
-        <button
-          className={`pb-2 px-4 ${activeTab === "domestic" ? "border-b-2 border-blue-500 text-blue-500 font-semibold" : "text-gray-600"}`}
-          onClick={() => setActiveTab("domestic")}
-        >
-          Sales Order Domestic
-        </button>
-        <button
-          className={`pb-2 px-4 ${activeTab === "export" ? "border-b-2 border-blue-500 text-blue-500 font-semibold" : "text-gray-600"}`}
-          onClick={() => setActiveTab("export")}
-        >
-          Sales Order Export
-        </button>
-      </div>
-
+    <div className="p-4 sm:p-6 pt-16">
       {/* Tab Content */}
       <div>
         {activeTab === "domestic" && (
-          <div>
-            {/* Replace this with your Domestic Order component */}
-            <SalesOrderDetails />
-          </div>
+          <SalesOrderDetails activeTab={activeTab} onTabChange={setActiveTab} />
         )}
         {activeTab === "export" && (
-          <div>
-            {/* Replace this with your Export Order component */}
-            <SalesOrderExportDetails />
-          </div>
+          <SalesOrderExportDetails activeTab={activeTab} onTabChange={setActiveTab} />
         )}
       </div>
     </div>

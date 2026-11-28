@@ -103,7 +103,7 @@ export default function CommonReportView() {
   const reportColumns = useMemo(() => {
     if (!report) return [];
     const isBrushingReceive = report.reportName.toLowerCase().includes("brushing receive");
-    
+
     if (isBrushingReceive && params?.reportType === "Detailed") {
       const columns = [...report.columns];
       const detailColsToAdd = [
@@ -114,7 +114,7 @@ export default function CommonReportView() {
         { columnName: "Brushed Wt", fieldName: "brushedWeight", screenName: "", sectionName: "", isFormulaApplied: false, isFilterRequired: false },
         { columnName: "GLM", fieldName: "glm", screenName: "", sectionName: "", isFormulaApplied: false, isFilterRequired: false }
       ];
-      
+
       detailColsToAdd.forEach(dCol => {
         if (!columns.some(c => c.columnName.toLowerCase().replace(/[^a-z0-9]/g, "") === dCol.columnName.toLowerCase().replace(/[^a-z0-9]/g, ""))) {
           columns.push(dCol);
@@ -189,7 +189,7 @@ export default function CommonReportView() {
       let mappedRows: any[] = [];
       const reportNameLower = report.reportName.toLowerCase();
       const reportType = params?.reportType || (location.state as any)?.reportType;
-      
+
       if (reportNameLower.includes("brushing receive") && reportType === "Detailed") {
         const storedId = localStorage.getItem('selectedCompanyId') || localStorage.getItem('selectedCompany');
         const companyId = storedId ? Number(storedId) : null;
@@ -266,7 +266,7 @@ export default function CommonReportView() {
       const header = column.columnName?.trim() || column.fieldName || `Column ${index + 1}`;
       const databaseColumnName = (column as any).databaseColumnName as string | undefined;
       const tableName = (column as any).tableName as string | undefined;
-      
+
       const backendSanitizedName = header.replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase();
       const colBackendSanitizedName = column.columnName ? column.columnName.replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase() : "";
 
@@ -326,10 +326,10 @@ export default function CommonReportView() {
         const isMonth = headerLower.includes("month") || accessorLower.includes("month");
         const isDate = isDateColumn(definition.header, definition.accessor, dataSample);
         const isSNo = ["s.no", "sno", "sl.no", "sl no", "s no", "serialno", "serial no", "sr.no", "sr no"].includes(headerLower) ||
-                      accessorLower.includes("serialno") ||
-                      accessorLower.includes("sno");
+          accessorLower.includes("serialno") ||
+          accessorLower.includes("sno");
         const isNumericCol = headerLower.includes("quantity") || headerLower.includes("beam received") || headerLower.includes("meter") || headerLower.includes("mtr") || headerLower.includes("amount") || headerLower.includes("balance") || headerLower.includes("consumed") ||
-                             accessorLower.includes("quantity") || accessorLower.includes("meter") || accessorLower.includes("mtr") || accessorLower.includes("amount") || accessorLower.includes("balance");
+          accessorLower.includes("quantity") || accessorLower.includes("meter") || accessorLower.includes("mtr") || accessorLower.includes("amount") || accessorLower.includes("balance");
 
         return {
           Header: definition.header,
@@ -381,13 +381,13 @@ export default function CommonReportView() {
 
     return rows.map((row) => {
       const next: Record<string, any> = { ...row };
-      
+
       columnDefinitions.forEach((definition) => {
         const { accessor, candidates } = definition;
-        
+
         let val: any = undefined;
         let found = false;
-        
+
         // Scan row keys case-insensitively to match any candidate key
         for (const candidate of candidates) {
           const lowerCandidate = candidate.toLowerCase();
@@ -398,7 +398,7 @@ export default function CommonReportView() {
             break;
           }
         }
-        
+
         // Try normalized key lookup next
         if (!found) {
           const normalizedSampleMap = new Map<string, string>();
@@ -424,7 +424,7 @@ export default function CommonReportView() {
           next[accessor] = "";
         }
       });
-      
+
       return next;
     });
   }, [rows, columnDefinitions, dataSample, isDateColumn]);
@@ -535,7 +535,7 @@ export default function CommonReportView() {
 
     return keys.filter((key) => {
       const k = key.toLowerCase();
-      
+
       // If it explicitly matches a numeric metric keyword, include it
       if (whitelistKeywordRegex.test(k)) {
         return true;
@@ -588,7 +588,7 @@ export default function CommonReportView() {
 
     // 1. Group rows by the combined hash values of all groupByAccessors
     const groups: Record<string, { groupValues: Record<string, any>; rows: any[] }> = {};
-    
+
     filteredRows.forEach((row) => {
       const groupValObj: Record<string, any> = {};
       groupByAccessors.forEach((acc: string) => {
@@ -665,7 +665,7 @@ export default function CommonReportView() {
 
     Object.entries(params.customFilterValues).forEach(([colName, val]) => {
       if (val === undefined || val === null || val === "" || (Array.isArray(val) && val.length === 0)) return;
-      
+
       let valDisplay: React.ReactNode;
       if (Array.isArray(val)) {
         valDisplay = <span className="font-bold text-slate-800">{val.join(", ")}</span>;
@@ -826,7 +826,7 @@ export default function CommonReportView() {
           <ArrowLeft className="h-4 w-4 mr-2" />
           Back to Generator
         </Button>
-        
+
         <div className="flex items-center gap-2">
           <Button
             onClick={() => window.print()}
@@ -925,8 +925,17 @@ export default function CommonReportView() {
               virtualScroll={true}
               isShowPagination={false}
               showGrandTotal={false}
+              showTotalsSummary={false}
               headerActions={
-                totalColumnKeys && totalColumnKeys.length > 0 && (
+                hasReport && (
+                  <Button onClick={fetchData} variant="outline" size="sm" disabled={loading} className="h-7 text-xs font-semibold px-2.5">
+                    <RefreshCw className={`h-3.5 w-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} />
+                    {loading ? "Refreshing..." : "Refresh"}
+                  </Button>
+                )
+              }
+              subHeaderContent={
+                totalColumnKeys && totalColumnKeys.length > 0 ? (
                   <div className="flex flex-wrap items-center gap-1.5">
                     {totalColumnKeys.map((accessorKey) => {
                       const col = tableColumns.find((c: any) => c.accessor === accessorKey);
@@ -943,7 +952,7 @@ export default function CommonReportView() {
                       );
                     })}
                   </div>
-                )
+                ) : null
               }
             />
           </div>

@@ -629,14 +629,11 @@ const grandTotal = useMemo(() => {
           pageSizeOptions={isBrushingDispatchReport ? [100, 200, 500, 1000] : undefined}
           virtualScroll={true}
           isShowPagination={false}
+          showTotalsSummary={false}
           headerActions={
             isBrushingDispatchReport ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button onClick={fetchData} variant="outline" size="sm" disabled={loading} className="h-7 text-xs font-semibold px-2">
-                  {loading ? "Refreshing..." : "Refresh"}
-                </Button>
-                
-                <div className="flex items-center gap-1.5 border-l border-slate-200 pl-1.5">
+              <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <span className="text-[11px] font-semibold text-slate-700 whitespace-nowrap">Fabric Status:</span>
                   <select
                      value={selectedStatus}
@@ -650,43 +647,46 @@ const grandTotal = useMemo(() => {
                     <option value="UB">UB</option>
                   </select>
                 </div>
-                
-                <div className="flex items-center gap-1.5 border-l border-slate-200 pl-1.5">
-                  <div className="px-2 py-0.5 bg-blue-50 border border-blue-100 rounded-md flex items-center gap-1 h-7">
-                    <span className="text-[9px] uppercase font-bold text-slate-500">Recv:</span>
-                    <span className="text-[11px] font-extrabold text-blue-700">{totalReceivedMtrSum.toFixed(2)} m</span>
-                  </div>
-                  <div className="px-2 py-0.5 bg-green-50 border border-green-100 rounded-md flex items-center gap-1 h-7">
-                    <span className="text-[9px] uppercase font-bold text-slate-500">Pass:</span>
-                    <span className="text-[11px] font-extrabold text-green-700">{totalPassMtrSum.toFixed(2)} m</span>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <Button onClick={fetchData} variant="outline" size="sm" disabled={loading} className="h-7 text-xs font-semibold px-2">
+                <Button onClick={fetchData} variant="outline" size="sm" disabled={loading} className="h-7 text-xs font-semibold px-2.5">
                   {loading ? "Refreshing..." : "Refresh"}
                 </Button>
-                {totalColumnKeys && totalColumnKeys.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 border-l border-slate-200 pl-1.5">
-                    {totalColumnKeys.map((accessorKey) => {
-                      const col = tableColumns.find((c: any) => c.accessor === accessorKey);
-                      const headerLabel = col ? col.Header : accessorKey;
-                      const value = grandTotal[accessorKey];
-                      if (value == null || isNaN(value)) return null;
-                      return (
-                        <div key={accessorKey} className="px-2 py-0.5 bg-blue-50/60 border border-blue-100 rounded-md flex items-center gap-1 h-7">
-                          <span className="text-[9px] uppercase font-bold text-slate-500">{headerLabel}:</span>
-                          <span className="text-[11px] font-extrabold text-blue-700">
-                            {Number(value).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
+            ) : (
+              <Button onClick={fetchData} variant="outline" size="sm" disabled={loading} className="h-7 text-xs font-semibold px-2.5">
+                {loading ? "Refreshing..." : "Refresh"}
+              </Button>
             )
+          }
+          subHeaderContent={
+            isBrushingDispatchReport ? (
+              <div className="flex items-center gap-1.5">
+                <div className="px-2 py-0.5 bg-blue-50 border border-blue-100 rounded-md flex items-center gap-1 h-7">
+                  <span className="text-[9px] uppercase font-bold text-slate-500">Recv:</span>
+                  <span className="text-[11px] font-extrabold text-blue-700">{totalReceivedMtrSum.toFixed(2)} m</span>
+                </div>
+                <div className="px-2 py-0.5 bg-green-50 border border-green-100 rounded-md flex items-center gap-1 h-7">
+                  <span className="text-[9px] uppercase font-bold text-slate-500">Pass:</span>
+                  <span className="text-[11px] font-extrabold text-green-700">{totalPassMtrSum.toFixed(2)} m</span>
+                </div>
+              </div>
+            ) : totalColumnKeys && totalColumnKeys.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {totalColumnKeys.map((accessorKey) => {
+                  const col = tableColumns.find((c: any) => c.accessor === accessorKey);
+                  const headerLabel = col ? col.Header : accessorKey;
+                  const value = grandTotal[accessorKey];
+                  if (value == null || isNaN(value)) return null;
+                  return (
+                    <div key={accessorKey} className="px-2 py-0.5 bg-blue-50/60 border border-blue-100 rounded-md flex items-center gap-1 h-7">
+                      <span className="text-[9px] uppercase font-bold text-slate-500">{headerLabel}:</span>
+                      <span className="text-[11px] font-extrabold text-blue-700">
+                        {Number(value).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null
           }
         />
       )}

@@ -46,6 +46,7 @@ interface DataTableProps {
   title?: string;
   headerContent?: React.ReactNode | ((props: { filteredData: any[]; processedTotals: Record<string, number>; isSearchActive: boolean }) => React.ReactNode);
   headerActions?: React.ReactNode | ((props: { filteredData: any[]; processedTotals: Record<string, number>; isSearchActive: boolean }) => React.ReactNode);
+  subHeaderContent?: React.ReactNode | ((props: { filteredData: any[]; processedTotals: Record<string, number>; isSearchActive: boolean }) => React.ReactNode);
   summaryConfig?: DataTableSummaryConfig;
   onFilteredDataChange?: (filteredData: any[], processedTotals: Record<string, number>) => void;
   onAdd?: () => void;
@@ -82,6 +83,7 @@ interface DataTableProps {
   totalColumnKeys?: string[];
   onlyGrandTotal?: boolean;
   showGrandTotal?: boolean;
+  showTotalsSummary?: boolean;
   grandTotalLabel?: string;
   offset?: number;
   searchQueryParams?: Record<string, any>;
@@ -193,9 +195,9 @@ export function SelectColumnFilter({
 const shouldExcludeCompanyId = (path: string): boolean => {
   // Exclude companyId for master screens, location masters, and settings
   // But include companyId for flange-master as it's company-specific
-  return (path.startsWith('/masters/') && path !== '/masters/flange-master') || 
-         path.startsWith('/location-masters/') || 
-         path.startsWith('/settings/');
+  return (path.startsWith('/masters/') && path !== '/masters/flange-master') ||
+    path.startsWith('/location-masters/') ||
+    path.startsWith('/settings/');
 };
 
 // Route to API mapping
@@ -267,8 +269,8 @@ const routeToApiMap: Record<string, string> = {
   '/settings/employee-growth': '/promotions',
   '/settings/leave-requests': '/leave-request',
   '/settings/salary-report': '/salary-report',
-    '/settings/salary-report-view': '/salary-report',
-        '/settings/employee-payout-list': '/allowance-advance',
+  '/settings/salary-report-view': '/salary-report',
+  '/settings/employee-payout-list': '/allowance-advance',
   '/transaction/fabric-inspection-dtails': '/fabric-inspection',
   // '/transaction/fabric-inspection-management': '/fabric-inspections',
   '/transaction/generate-packing-list-details': '/packing-list',
@@ -303,10 +305,10 @@ const routeToApiMap: Record<string, string> = {
   '/transaction/finish-fabric-receive-details': '/finish-fabric-receive',
   '/transaction/finish-yarn-receive-details': '/finish-yarn-receive',
   '/transaction/yarn-return-details': '/yarn-return',
-    '/transaction/beam-cut-details': '/beam-cut',
-    '/transaction/doffing-entry-details': '/doffing-entry',
-    '/transaction/yarn-sales-order-list': '/yarn-sales-orders',
-    '/transaction/yarn-challan-management': '/yarn-challan',
+  '/transaction/beam-cut-details': '/beam-cut',
+  '/transaction/doffing-entry-details': '/doffing-entry',
+  '/transaction/yarn-sales-order-list': '/yarn-sales-orders',
+  '/transaction/yarn-challan-management': '/yarn-challan',
   '/transaction/stock-transfers': '/stock-transfers',
   '/transaction/piece-split-join-details': '/piece-split',
   '/transaction/hanger-management': '/hanger',
@@ -411,7 +413,7 @@ const isMasterColumn = (col: any): boolean => {
     'item name', 'item master', 'color', 'shade', 'design', 'pattern'
   ];
 
-  return masterKeywords.some(keyword => 
+  return masterKeywords.some(keyword =>
     headerStr === keyword ||
     headerStr.includes(keyword) ||
     accessorStr === keyword ||
@@ -476,7 +478,7 @@ const isNumericFormattedColumn = (header: any, accessor: any): boolean => {
     headerStr.includes('balance') ||
     accessorStr.includes('quantity') ||
     accessorStr.includes('meter') ||
-        accessorStr.includes('metre') ||
+    accessorStr.includes('metre') ||
     accessorStr.includes('mtr') ||
     accessorStr.includes('amount') ||
     accessorStr.includes('balance') ||
@@ -489,7 +491,7 @@ const parseNumber = (val: any): number => {
   if (val == null || val === '') return 0;
   if (typeof val === 'number') return val;
   const str = String(val).trim();
-  
+
   if (str.includes(',')) {
     const parts = str.split(',').map(p => p.trim());
     const isThousandsSeparator = /^\d{1,3}(,\d{3})*(\.\d+)?$/.test(str) || /^\d{1,2}(,\d{2})*(,\d{3})(\.\d+)?$/.test(str);
@@ -504,7 +506,7 @@ const parseNumber = (val: any): number => {
       }, 0);
     }
   }
-  
+
   const cleaned = str.replace(/,/g, '');
   const parsed = parseFloat(cleaned);
   return isNaN(parsed) ? 0 : parsed;
@@ -517,6 +519,7 @@ export function DataTable({
   title,
   headerContent,
   headerActions,
+  subHeaderContent,
   summaryConfig,
   onAdd,
   onEdit,
@@ -552,6 +555,7 @@ export function DataTable({
   totalColumnKeys,
   onlyGrandTotal = false,
   showGrandTotal = true,
+  showTotalsSummary = true,
   grandTotalLabel = "GRAND TOTAL",
   offset: externalOffset = 0,
   searchQueryParams,
@@ -808,7 +812,7 @@ export function DataTable({
       Object.keys(sessionStorage)
         .filter(key => key.startsWith('dt-filters:') && key !== storageKey)
         .forEach(key => sessionStorage.removeItem(key));
-    } catch {}
+    } catch { }
   }, [storageKey]);
 
   useEffect(() => {
@@ -821,7 +825,7 @@ export function DataTable({
         pageSize,
         viewMode,
       }));
-    } catch {}
+    } catch { }
   }, [storageKey, filterInput, internalColumnFilters, showFilters, pageSize, viewMode, showToolbar]);
 
   const initialPageSizeRef = useRef(initialPageSize);
@@ -1006,7 +1010,7 @@ export function DataTable({
   //     return data;
   //   }
   // };
-const applyCustomFilter = useCallback((data: any[], column: any, filterValue: any) => {
+  const applyCustomFilter = useCallback((data: any[], column: any, filterValue: any) => {
     if (!column.filter || typeof column.filter !== 'function') {
       return data;
     }
@@ -1026,7 +1030,7 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
     }
   }, []);
 
-    const filterAndSortData = useCallback((baseData: any[], precomputedSearch?: string[][]) => {
+  const filterAndSortData = useCallback((baseData: any[], precomputedSearch?: string[][]) => {
     let filtered = baseData;
 
     // Global filter - search across all columns
@@ -1156,29 +1160,29 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
                 const cellResult = col.Cell({ value: itemValue, row: { original: item, values: {} } });
                 const cellStr = extractStringFromReactNode(cellResult).toLowerCase();
                 if (cellStr && (cellStr === searchStr || cellStr.includes(searchStr))) return true;
-              } catch (e) {}
+              } catch (e) { }
             }
 
             // Handle fabric code / quality matching if fabric code column
             const headerStr = typeof col.Header === 'string' ? col.Header : '';
             const accessorStr = typeof col.accessor === 'string' ? col.accessor : (col.accessorKey || '');
-            const isFabricCodeCol = headerStr.toLowerCase().includes('fabric code') || 
-                                    headerStr.toLowerCase().includes('fabriccode') ||
-                                    headerStr.toLowerCase().includes('sort no') ||
-                                    headerStr.toLowerCase().includes('sortno') ||
-                                    accessorStr.toLowerCase().includes('fabriccode') ||
-                                    accessorStr.toLowerCase().includes('fabricmasterid') ||
-                                    accessorStr.toLowerCase().includes('fabriccodeid') ||
-                                    accessorStr.toLowerCase().includes('fabricid');
+            const isFabricCodeCol = headerStr.toLowerCase().includes('fabric code') ||
+              headerStr.toLowerCase().includes('fabriccode') ||
+              headerStr.toLowerCase().includes('sort no') ||
+              headerStr.toLowerCase().includes('sortno') ||
+              accessorStr.toLowerCase().includes('fabriccode') ||
+              accessorStr.toLowerCase().includes('fabricmasterid') ||
+              accessorStr.toLowerCase().includes('fabriccodeid') ||
+              accessorStr.toLowerCase().includes('fabricid');
 
             if (isFabricCodeCol) {
               const fabricId = item.fabricMasterId ?? item.fabricCodeId ?? item.fabricId ?? itemValue;
               if (fabricId != null && fabricId !== '') {
-                let fabric = [...fabricMasterFullList, ...fabricMasterList].find(f => 
+                let fabric = [...fabricMasterFullList, ...fabricMasterList].find(f =>
                   f.id !== undefined && String(f.id) === String(fabricId)
                 );
                 if (!fabric && typeof fabricId === 'string') {
-                  fabric = [...fabricMasterFullList, ...fabricMasterList].find(f => 
+                  fabric = [...fabricMasterFullList, ...fabricMasterList].find(f =>
                     f.fabricCode !== undefined && String(f.fabricCode).toLowerCase() === fabricId.toLowerCase()
                   );
                 }
@@ -1251,14 +1255,14 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
     if (selectedAging && selectedAging !== 'Select aging') {
       filtered = filtered.filter(item => {
         let days: number | null = null;
-        
+
         // 1. Check numeric keys containing days/age/aging
         const keys = Object.keys(item);
         const ageKey = keys.find(k => {
           const l = k.toLowerCase();
           return l.includes('days') || l.includes('age') || l.includes('aging') || l.includes('days_old') || l.includes('noofdays') || l.includes('no_of_days');
         });
-        
+
         if (ageKey) {
           const val = item[ageKey];
           if (val != null) {
@@ -1268,14 +1272,14 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
             }
           }
         }
-        
+
         // 2. Fallback to calculating age from date keys
         if (days === null) {
           const dateKey = keys.find(k => {
             const l = k.toLowerCase();
             return l.includes('date') || l.includes('dt') || l === 'date';
           });
-          
+
           if (dateKey) {
             const dateVal = parseDateString(item[dateKey]);
             if (dateVal) {
@@ -1287,9 +1291,9 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
             }
           }
         }
-        
+
         if (days === null) return false;
-        
+
         switch (selectedAging) {
           case '<30days':
             return days < 30;
@@ -1500,14 +1504,14 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
   //   if (selectedAging && selectedAging !== 'Select aging') {
   //     filtered = filtered.filter(item => {
   //       let days: number | null = null;
-        
+
   //       // 1. Check numeric keys containing days/age/aging
   //       const keys = Object.keys(item);
   //       const ageKey = keys.find(k => {
   //         const l = k.toLowerCase();
   //         return l.includes('days') || l.includes('age') || l.includes('aging') || l.includes('days_old') || l.includes('noofdays') || l.includes('no_of_days');
   //       });
-        
+
   //       if (ageKey) {
   //         const val = item[ageKey];
   //         if (val != null) {
@@ -1517,14 +1521,14 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
   //           }
   //         }
   //       }
-        
+
   //       // 2. Fallback to calculating age from date keys
   //       if (days === null) {
   //         const dateKey = keys.find(k => {
   //           const l = k.toLowerCase();
   //           return l.includes('date') || l.includes('dt') || l === 'date';
   //         });
-          
+
   //         if (dateKey) {
   //           const dateVal = parseDateString(item[dateKey]);
   //           if (dateVal) {
@@ -1536,9 +1540,9 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
   //           }
   //         }
   //       }
-        
+
   //       if (days === null) return false;
-        
+
   //       switch (selectedAging) {
   //         case '<30days':
   //           return days < 30;
@@ -1611,30 +1615,30 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
                 const cellResult = col.Cell({ value: rawVal, row: { original: item, index } });
                 const extracted = extractStringFromReactNode(cellResult);
                 if (extracted) displayVal = extracted;
-              } catch (e) {}
+              } catch (e) { }
             }
 
             const headerStr = typeof col.Header === 'string' ? col.Header : '';
             const accessorStr = typeof col.accessor === 'string' ? col.accessor : (col.accessorKey || '');
-            const isFabricCodeCol = headerStr.toLowerCase().includes('fabric code') || 
-                                    headerStr.toLowerCase().includes('fabriccode') ||
-                                    headerStr.toLowerCase().includes('sort no') ||
-                                    headerStr.toLowerCase().includes('sortno') ||
-                                    accessorStr.toLowerCase().includes('fabriccode') ||
-                                    accessorStr.toLowerCase().includes('fabricmasterid') ||
-                                    accessorStr.toLowerCase().includes('fabriccodeid') ||
-                                    accessorStr.toLowerCase().includes('fabricid');
+            const isFabricCodeCol = headerStr.toLowerCase().includes('fabric code') ||
+              headerStr.toLowerCase().includes('fabriccode') ||
+              headerStr.toLowerCase().includes('sort no') ||
+              headerStr.toLowerCase().includes('sortno') ||
+              accessorStr.toLowerCase().includes('fabriccode') ||
+              accessorStr.toLowerCase().includes('fabricmasterid') ||
+              accessorStr.toLowerCase().includes('fabriccodeid') ||
+              accessorStr.toLowerCase().includes('fabricid');
 
             if (isFabricCodeCol && (!hasBothFabricColumns || (typeof title === 'string' && title.toLowerCase().includes('sizing')))) {
               const isFormatted = typeof displayVal === 'string' && displayVal.includes(' - ');
               if (!isFormatted) {
                 const fabricId = item.fabricMasterId ?? item.fabricCodeId ?? item.fabricId ?? rawVal;
                 if (fabricId != null && fabricId !== '') {
-                  let fabric = [...fabricMasterFullList, ...fabricMasterList].find(f => 
+                  let fabric = [...fabricMasterFullList, ...fabricMasterList].find(f =>
                     f.id !== undefined && String(f.id) === String(fabricId)
                   );
                   if (!fabric && typeof fabricId === 'string') {
-                    fabric = [...fabricMasterFullList, ...fabricMasterList].find(f => 
+                    fabric = [...fabricMasterFullList, ...fabricMasterList].find(f =>
                       f.fabricCode !== undefined && String(f.fabricCode).toLowerCase() === fabricId.toLowerCase()
                     );
                   }
@@ -1835,7 +1839,7 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
     totalColumnKeys.forEach(key => {
       const pTot = pageTotals[key] || 0;
       const calcGTot = processedTotals[key] || 0;
-      const gTot = (isSearchActive || !effectiveGrandTotal || effectiveGrandTotal[key] === undefined) 
+      const gTot = (isSearchActive || !effectiveGrandTotal || effectiveGrandTotal[key] === undefined)
         ? calcGTot
         : (effectiveGrandTotal[key] || 0);
 
@@ -1969,7 +1973,7 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
       if (targetGrandTotal && effectiveTotalKeys.length > 0 && Object.keys(grandTotalForExcel).length > 0) {
         excelOptions.grandTotal = grandTotalForExcel;
         excelOptions.totalColumnKeys = headers.filter(header =>
-          effectiveTotalKeys.some(accessorKey => 
+          effectiveTotalKeys.some(accessorKey =>
             String(accessorKey ?? '').toLowerCase().replace(/[^a-z0-9]/g, '') === String(header ?? '').toLowerCase().replace(/[^a-z0-9]/g, '') ||
             (accessorToHeaderMap[accessorKey] && String(accessorToHeaderMap[accessorKey] ?? '').toLowerCase().replace(/[^a-z0-9]/g, '') === String(header ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''))
           )
@@ -1984,11 +1988,11 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
 
             const header = typeof col.Header === 'string' ? col.Header : (col.id || col.accessorKey);
 
-            let value = typeof col.accessor === 'function' 
-              ? col.accessor(item) 
+            let value = typeof col.accessor === 'function'
+              ? col.accessor(item)
               : (item[col.accessor] !== undefined ? item[col.accessor] : item[col.accessorKey]);
 
-               // Apply custom column formatter if available to preserve presentation values (like vendor name, customer name, formatted dates, etc.)
+            // Apply custom column formatter if available to preserve presentation values (like vendor name, customer name, formatted dates, etc.)
             if (col.Cell && typeof col.Cell === 'function') {
               try {
                 const cellResult = col.Cell({ value, row: { original: item, index } });
@@ -2015,24 +2019,24 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
             // Format Fabric Code if needed
             const headerStr = typeof col.Header === 'string' ? col.Header : '';
             const accessorStr = typeof col.accessor === 'string' ? col.accessor : (col.accessorKey || '');
-            const isFabricCodeCol = headerStr.toLowerCase().includes('fabric code') || 
-                                    headerStr.toLowerCase().includes('fabriccode') ||
-                                    headerStr.toLowerCase().includes('sort no') ||
-                                    accessorStr.toLowerCase().includes('fabriccode') ||
-                                    accessorStr.toLowerCase().includes('fabricmasterid') ||
-                                    accessorStr.toLowerCase().includes('fabriccodeid') ||
-                                    accessorStr.toLowerCase().includes('fabricid');
+            const isFabricCodeCol = headerStr.toLowerCase().includes('fabric code') ||
+              headerStr.toLowerCase().includes('fabriccode') ||
+              headerStr.toLowerCase().includes('sort no') ||
+              accessorStr.toLowerCase().includes('fabriccode') ||
+              accessorStr.toLowerCase().includes('fabricmasterid') ||
+              accessorStr.toLowerCase().includes('fabriccodeid') ||
+              accessorStr.toLowerCase().includes('fabricid');
 
             if (isFabricCodeCol && !hasBothFabricColumns) {
               const isFormatted = typeof value === 'string' && value.includes(' - ');
               if (!isFormatted) {
                 const fabricId = item.fabricMasterId ?? item.fabricCodeId ?? item.fabricId ?? value;
                 if (fabricId != null && fabricId !== '') {
-                  let fabric = [...fabricMasterFullList, ...fabricMasterList].find(f => 
+                  let fabric = [...fabricMasterFullList, ...fabricMasterList].find(f =>
                     f.id !== undefined && String(f.id) === String(fabricId)
                   );
                   if (!fabric && typeof fabricId === 'string') {
-                    fabric = [...fabricMasterFullList, ...fabricMasterList].find(f => 
+                    fabric = [...fabricMasterFullList, ...fabricMasterList].find(f =>
                       f.fabricCode !== undefined && String(f.fabricCode).toLowerCase() === fabricId.toLowerCase()
                     );
                   }
@@ -2081,8 +2085,8 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
           }
 
           const extraParams = searchQueryParams
-             ? '&' + Object.entries(searchQueryParams).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&')
-             : '';
+            ? '&' + Object.entries(searchQueryParams).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).join('&')
+            : '';
           const response = await apiService.get(`${apiEndpoint}?limit=10000&offset=0${extraParams}`);
 
           let allData = [];
@@ -2097,7 +2101,7 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
           }
 
           if (allData.length > 0) {
-             const safeData = Array.isArray(data) ? data : [];
+            const safeData = Array.isArray(data) ? data : [];
             const processedById = new Map<any, any>(
               safeData.map((item: any) => [item.id ?? item.Id ?? item.ID, item])
             );
@@ -2156,7 +2160,7 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
         });
       }
 
-     const exportData = processedData.map((row, index) => {
+      const exportData = processedData.map((row, index) => {
         const mappedRow: any = {};
         enhancedColumns.forEach(col => {
           if (typeof col.Header === 'string') {
@@ -2164,7 +2168,7 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
               ? col.accessor(row)
               : (row[col.accessor] !== undefined ? row[col.accessor] : row[col.accessorKey]);
 
-                 // Apply custom column formatter if available to preserve presentation values (like vendor name, customer name, formatted dates, etc.)
+            // Apply custom column formatter if available to preserve presentation values (like vendor name, customer name, formatted dates, etc.)
             if (col.Cell && typeof col.Cell === 'function') {
               try {
                 const cellResult = col.Cell({ value, row: { original: row, index } });
@@ -2187,14 +2191,14 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
             // Format Fabric Code if needed
             const headerStr = typeof col.Header === 'string' ? col.Header : '';
             const accessorStr = typeof col.accessor === 'string' ? col.accessor : (col.accessorKey || '');
-            const isFabricCodeCol = headerStr.toLowerCase().includes('fabric code') || 
-                                    headerStr.toLowerCase().includes('fabriccode') ||
-                                    headerStr.toLowerCase().includes('sort no') ||
-                                    accessorStr.toLowerCase().includes('fabriccode') ||
-                                    accessorStr.toLowerCase().includes('fabricmasterid') ||
-                                    accessorStr.toLowerCase().includes('fabriccodeid') ||
-                                    accessorStr.toLowerCase().includes('fabricid');
-                                     
+            const isFabricCodeCol = headerStr.toLowerCase().includes('fabric code') ||
+              headerStr.toLowerCase().includes('fabriccode') ||
+              headerStr.toLowerCase().includes('sort no') ||
+              accessorStr.toLowerCase().includes('fabriccode') ||
+              accessorStr.toLowerCase().includes('fabricmasterid') ||
+              accessorStr.toLowerCase().includes('fabriccodeid') ||
+              accessorStr.toLowerCase().includes('fabricid');
+
 
 
             if (isFabricCodeCol && !hasBothFabricColumns) {
@@ -2202,11 +2206,11 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
               if (!isFormatted) {
                 const fabricId = row.fabricMasterId ?? row.fabricCodeId ?? row.fabricId ?? value;
                 if (fabricId != null && fabricId !== '') {
-                  let fabric = [...fabricMasterFullList, ...fabricMasterList].find(f => 
+                  let fabric = [...fabricMasterFullList, ...fabricMasterList].find(f =>
                     f.id !== undefined && String(f.id) === String(fabricId)
                   );
                   if (!fabric && typeof fabricId === 'string') {
-                    fabric = [...fabricMasterFullList, ...fabricMasterList].find(f => 
+                    fabric = [...fabricMasterFullList, ...fabricMasterList].find(f =>
                       f.fabricCode !== undefined && String(f.fabricCode).toLowerCase() === fabricId.toLowerCase()
                     );
                   }
@@ -2235,7 +2239,7 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
       if (grandTotal && totalColumnKeys && totalColumnKeys.length > 0) {
         pdfOptions.grandTotal = grandTotalForPdf;
         pdfOptions.totalColumnKeys = headers.filter(header =>
-          totalColumnKeys.some(accessorKey => 
+          totalColumnKeys.some(accessorKey =>
             accessorKey.toLowerCase().replace(/[^a-z0-9]/g, '') === header.toLowerCase().replace(/[^a-z0-9]/g, '') ||
             (accessorToHeaderMap[accessorKey] && accessorToHeaderMap[accessorKey].toLowerCase().replace(/[^a-z0-9]/g, '') === header.toLowerCase().replace(/[^a-z0-9]/g, ''))
           )
@@ -2259,7 +2263,7 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
         const topOffset = rect.top;
         const windowHeight = window.innerHeight;
         const computedHeight = windowHeight - topOffset - 60;
-        
+
         if (computedHeight > 200) {
           setDynamicScrollHeight(`${computedHeight}px`);
         } else {
@@ -2305,8 +2309,8 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
     && showToolbar;
 
   const formatCellValue = useCallback((column: any, row: any, index: number) => {
-    let cellValue = typeof column.accessor === 'function' 
-      ? column.accessor(row) 
+    let cellValue = typeof column.accessor === 'function'
+      ? column.accessor(row)
       : (row[column.accessor] !== undefined ? row[column.accessor] : row[column.accessorKey]);
 
     // Recompute Serial Number for filtered dataset consistency
@@ -2327,19 +2331,19 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
     // Format Fabric Code if needed
     const headerStr = typeof column.Header === 'string' ? column.Header : '';
     const accessorStr = typeof column.accessor === 'string' ? column.accessor : (column.accessorKey || '');
-    const isFabricCodeCol = headerStr.toLowerCase().includes('fabric code') || 
-                            headerStr.toLowerCase().includes('fabriccode') ||
-                            headerStr.toLowerCase().includes('sortno') ||
-                            headerStr.toLowerCase().includes('sort no') ||
-                            accessorStr.toLowerCase().includes('fabriccode') ||
-                            accessorStr.toLowerCase().includes('fabricmasterid') ||
-                            accessorStr.toLowerCase().includes('fabriccodeid') ||
-                            accessorStr.toLowerCase().includes('fabricid');
+    const isFabricCodeCol = headerStr.toLowerCase().includes('fabric code') ||
+      headerStr.toLowerCase().includes('fabriccode') ||
+      headerStr.toLowerCase().includes('sortno') ||
+      headerStr.toLowerCase().includes('sort no') ||
+      accessorStr.toLowerCase().includes('fabriccode') ||
+      accessorStr.toLowerCase().includes('fabricmasterid') ||
+      accessorStr.toLowerCase().includes('fabriccodeid') ||
+      accessorStr.toLowerCase().includes('fabricid');
     const isSizing = typeof title === 'string' && title.toLowerCase().includes('sizing');
-    const isFabricQualityCol = headerStr.toLowerCase().includes('fabric quality') || 
-                               headerStr.toLowerCase().includes('fabricquality') ||
-                               accessorStr.toLowerCase().includes('fabricquality') ||
-                               accessorStr.toLowerCase().includes('fabric_quality');
+    const isFabricQualityCol = headerStr.toLowerCase().includes('fabric quality') ||
+      headerStr.toLowerCase().includes('fabricquality') ||
+      accessorStr.toLowerCase().includes('fabricquality') ||
+      accessorStr.toLowerCase().includes('fabric_quality');
 
     const shouldFormatFabric = isFabricCodeCol || (isSizing && isFabricQualityCol);
 
@@ -2348,11 +2352,11 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
       if (!isFormatted) {
         const fabricId = row.fabricMasterId ?? row.fabricCodeId ?? row.fabricId ?? cellValue;
         if (fabricId != null && fabricId !== '') {
-          let fabric = [...fabricMasterFullList, ...fabricMasterList].find(f => 
+          let fabric = [...fabricMasterFullList, ...fabricMasterList].find(f =>
             f.id !== undefined && String(f.id) === String(fabricId)
           );
           if (!fabric && typeof fabricId === 'string') {
-            fabric = [...fabricMasterFullList, ...fabricMasterList].find(f => 
+            fabric = [...fabricMasterFullList, ...fabricMasterList].find(f =>
               f.fabricCode !== undefined && String(f.fabricCode).toLowerCase() === fabricId.toLowerCase()
             );
           }
@@ -3081,16 +3085,14 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
           onClick={() => setViewMode('table')}
           className={
             inHero
-              ? `inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold transition ${
-                  viewMode === 'table'
-                    ? 'bg-[#008F8C] text-white shadow-xs'
-                    : 'text-white/80 hover:text-white hover:bg-white/10'
-                }`
-              : `inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                  viewMode === 'table'
-                    ? 'bg-[#082A59] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-[#082A59] hover:bg-white'
-                }`
+              ? `inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold transition ${viewMode === 'table'
+                ? 'bg-[#008F8C] text-white shadow-xs'
+                : 'text-white/80 hover:text-white hover:bg-white/10'
+              }`
+              : `inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${viewMode === 'table'
+                ? 'bg-[#082A59] text-white shadow-xs'
+                : 'text-slate-600 hover:text-[#082A59] hover:bg-white'
+              }`
           }
           title="Switch to Table View"
           aria-label="Table View"
@@ -3103,16 +3105,14 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
           onClick={() => setViewMode('cards')}
           className={
             inHero
-              ? `inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold transition ${
-                  viewMode === 'cards'
-                    ? 'bg-[#008F8C] text-white shadow-xs'
-                    : 'text-white/80 hover:text-white hover:bg-white/10'
-                }`
-              : `inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                  viewMode === 'cards'
-                    ? 'bg-[#082A59] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-[#082A59] hover:bg-white'
-                }`
+              ? `inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold transition ${viewMode === 'cards'
+                ? 'bg-[#008F8C] text-white shadow-xs'
+                : 'text-white/80 hover:text-white hover:bg-white/10'
+              }`
+              : `inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition ${viewMode === 'cards'
+                ? 'bg-[#082A59] text-white shadow-xs'
+                : 'text-slate-600 hover:text-[#082A59] hover:bg-white'
+              }`
           }
           title="Switch to Cards View"
           aria-label="Cards View"
@@ -3144,7 +3144,7 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
           Add Entry
         </button>
       )}
-      {headerActions && (
+      {!inHero && headerActions && (
         <div className="flex flex-wrap items-center gap-1">
           {typeof headerActions === 'function'
             ? headerActions({ filteredData: processedData, processedTotals, isSearchActive })
@@ -3232,83 +3232,73 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
     <div className="data-table-shell w-full">
       {heroActionsPortal}
       {showToolbar && (
-      <div className="no-print">
-        <div className="flex flex-col">
-          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
-              {(onPending || onApproved) && (
-                <div className="flex items-center gap-1 rounded-xl bg-slate-100 py-3">
-                  {onPending && (
-                    <button
-                      onClick={onPending}
-                      className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${activeTab === 'pending'
-                        ? 'bg-primary text-white shadow-sm'
-                        : 'text-[var(--primary)] hover:bg-[var(--primary-50)]'
-                        }`}
-                    >
-                      Pending
-                    </button>
-                  )}
-                  {onApproved && (
-                    <button
-                      onClick={onApproved}
-                      className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${activeTab === 'approved'
-                        ? 'bg-[#008F8C] text-white shadow-sm'
-                        : 'text-[#008F8C] hover:bg-[#E9F3F8]'
-                        }`}
-                    >
-                      Approved
-                    </button>
-                  )}
-                </div>
-              )}
-             
-            </div>
-          </div>
-          <div className="flex flex-col gap-2 lg:flex-row lg:items-center pb-3 w-full">
-            <div className="flex flex-wrap items-center gap-2">
-              {showSearch && (
-                <div className="relative min-w-[200px] flex-shrink-0">
-                  <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
-                  <input
-                    value={localSearchVal}
-                    onChange={(e) => {
-                      setLocalSearchVal(e.target.value);
-                      if (e.target.value !== filterInput) {
-                        setIsSearching(true);
-                      }
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        setFilterInput(localSearchVal);
-                        setCurrentPage(firstPage === 0 ? 0 : 1);
-                        setIsSearching(false);
-                      }
-                    }}
-                    placeholder={filterPlaceholder}
-                    className="w-full rounded-full border border-[#D8E1EA] bg-white pl-6 pr-8 py-1.5 text-xs text-[#102F50] shadow-sm focus:border-[#008F8C] focus:outline-none focus:ring-2 focus:ring-[#008F8C]/15 font-medium"
-                  />
-                  {(isSearching || isLoadingFullData) && (
-                    <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center">
-                      <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-slate-200 border-t-[var(--primary)]"></div>
+        <div className="no-print">
+          <div className="flex flex-col gap-2 pb-2 w-full">
+            <div className="flex items-center justify-between gap-3 w-full">
+              <div className="flex items-center gap-2 flex-wrap min-w-0">
+                {(onPending || onApproved) && (
+                  <div className="inline-flex items-center gap-1 rounded-xl bg-slate-100/90 p-1 border border-slate-200/80 shadow-2xs">
+                    {onPending && (
+                      <button
+                        type="button"
+                        onClick={onPending}
+                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all ${activeTab === 'pending'
+                          ? 'bg-[#082A59] text-white shadow-sm'
+                          : 'text-slate-600 hover:text-[#082A59] hover:bg-white/60'
+                          }`}
+                      >
+                        Pending
+                      </button>
+                    )}
+                    {onApproved && (
+                      <button
+                        type="button"
+                        onClick={onApproved}
+                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all ${activeTab === 'approved'
+                          ? 'bg-[#008F8C] text-white shadow-sm'
+                          : 'text-slate-600 hover:text-[#008F8C] hover:bg-white/60'
+                          }`}
+                      >
+                        Approved
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div className="inline-flex items-center gap-2 flex-nowrap shrink-0">
+                  {showSearch && (
+                    <div className="relative min-w-[200px] flex-shrink-0">
+                      <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
+                      <input
+                        value={localSearchVal}
+                        onChange={(e) => {
+                          setLocalSearchVal(e.target.value);
+                          if (e.target.value !== filterInput) {
+                            setIsSearching(true);
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            setFilterInput(localSearchVal);
+                            setCurrentPage(firstPage === 0 ? 0 : 1);
+                            setIsSearching(false);
+                          }
+                        }}
+                        placeholder={filterPlaceholder}
+                        className="w-full rounded-full border border-[#D8E1EA] bg-white pl-6 pr-8 py-1.5 text-xs text-[#102F50] shadow-sm focus:border-[#008F8C] focus:outline-none focus:ring-2 focus:ring-[#008F8C]/15 font-medium"
+                      />
+                      {(isSearching || isLoadingFullData) && (
+                        <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center">
+                          <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-slate-200 border-t-[var(--primary)]"></div>
+                        </div>
+                      )}
                     </div>
                   )}
+                  {renderViewModeToggle(false)}
                 </div>
-              )}
-              {renderViewModeToggle(false)}
-            </div>
-            <div className="flex flex-wrap items-center gap-2 ml-auto">
-              {/* {showAddActions && onAdd && canAdd && (
-                <button
-                  onClick={onAdd}
-                  className="bg-primary inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold text-white transition hover:brightness-95"
-                >
-                  <Plus className="h-3 w-3" />
-                  Add Entry
-                </button>
-              )} */}
+              </div>
+              <div className="flex items-center gap-2 ml-auto shrink-0">
                {headerActions && (
-                <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-1">
                   {typeof headerActions === 'function'
                     ? headerActions({ filteredData: processedData, processedTotals, isSearchActive })
                     : headerActions}
@@ -3331,59 +3321,21 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
                   <option value=">180days">&gt;180days</option>
                 </select>
               )}
-              {/* {showColumnFilters && (
-                <button
-                  onClick={() => setShowFilters(!showFilters)}
-                  className={`relative inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition ${showFilters ? 'border-transparent bg-primary text-white shadow-sm' : 'border-[#D8E1EA] bg-white text-[#102F50] hover:bg-[var(--primary-50)]'
-                    }`}
-                  title="Toggle Column Filters"
-                >
-                  <Filter className="h-3 w-3" />
-                  <span>Filters</span>
-                  {activeFilterCount > 0 && (
-                    <span className="absolute -top-1 -right-2 inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-white px-1 text-[10px] font-semibold text-[var(--primary)] shadow">
-                      {activeFilterCount}
-                    </span>
-                  )}
-                </button>
-              )}
-              {hasActiveFilters && (
-                <button
-                  onClick={clearAllFilters}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-rose-100 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-100"
-                  title="Clear All Filters"
-                >
-                  <X className="h-3 w-3" />
-                  Clear
-                </button>
-              )}
-              {showExport && canExport && (
-                <button
-                  onClick={handleExport}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#CBE7E5] bg-[#E9F4F4] px-3 py-1.5 text-xs font-semibold text-[#007F7C] transition hover:bg-[#DDF0EF]"
-                >
-                  <Download className="h-3 w-3" />
-                  Excel
-                </button>
-              )}
-              {showPdfExport && canExport && (
-                <button
-                  onClick={handlePdfExport}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-100 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-600 transition hover:bg-amber-100"
-                >
-                  <Download className="h-3 w-3" />
-                  PDF
-                </button>
-              )} */}
-             
+              </div>
             </div>
+
+            {subHeaderContent && (
+              <div className="w-full pt-1">
+                {typeof subHeaderContent === 'function'
+                  ? subHeaderContent({ filteredData: processedData, processedTotals, isSearchActive })
+                  : subHeaderContent}
+              </div>
+            )}
           </div>
         </div>
-      </div>
-
       )}
 
-      {showToolbar && totalColumnKeys && totalColumnKeys.length > 0 && (
+      {showToolbar && showTotalsSummary && totalColumnKeys && totalColumnKeys.length > 0 && (
         <div className="no-print mb-2 flex flex-wrap items-center gap-3 rounded-md border border-[#D8E1EA] bg-[#F7F9FB] p-2.5 shadow-sm">
           <div className="flex items-center gap-1.5 font-bold text-[11px] text-[#102F50] uppercase tracking-wider pr-3 border-r border-[#D8E1EA]">
             <span className="inline-block w-2 h-2 rounded-full bg-primary"></span>
@@ -3488,297 +3440,295 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
             {renderCardsView()}
           </div>
         ) : (
-          <div 
+          <div
             ref={scrollContainerRef}
             className="overflow-x-auto overflow-y-auto"
             style={virtualScroll ? { maxHeight: dynamicScrollHeight } : {}}
           >
             <table className={`border-spacing-0 text-xs common-table ${disableColumnExpand ? 'mx-auto' : 'min-w-full'} ${tableClassName || ''}`}>
-            <thead className="bg-[#082A59] text-sm font-semibold uppercase tracking-wide text-white">
-              {headerGroups.map((headerGroup, groupIndex) => (
-                <tr key={groupIndex}>
-                  {headerGroup.map((column) => (
-                    <th
-                      key={column.id}
-                      colSpan={column.colSpan}
-                      rowSpan={column.rowSpan}
-                      className={`sticky z-20 bg-[#082A59] relative px-2 py-1.5 text-left text-[11px] font-bold uppercase tracking-wide ${!disableSorting && !column.disableSorting && !column.columns ? 'cursor-pointer' : ''} border-r border-b border-[#174B7A] last:border-r-0 ${column.headerClassName || 'text-white'}`}
-                      onClick={() => !disableSorting && !column.disableSorting && !column.columns && column.id !== 'select' && handleSort(column.id)}
-                      style={{
-                        top: groupIndex === 0 ? '0px' : '36px',
-                        width: columnWidths[column.id] ? `${columnWidths[column.id]}px` : (column.width ? `${column.width}px` : (
-                          (column.accessor === 'serialNo' || column.id === 'serialNo' || (typeof column.Header === 'string' && ['s.no', 'sl no', 'sno', 'sl.no', 's no'].includes(column.Header.toLowerCase().trim()))) ? '50px' : 'auto'
-                        )),
-                        minWidth: column.minWidth ? `${column.minWidth}px` : (column.width ? `${column.width}px` : (
-                          (column.accessor === 'serialNo' || column.id === 'serialNo' || (typeof column.Header === 'string' && ['s.no', 'sl no', 'sno', 'sl.no', 's no'].includes(column.Header.toLowerCase().trim()))) ? '50px' : 'auto'
-                        )),
-                        maxWidth: (column.accessor === 'serialNo' || column.id === 'serialNo' || (typeof column.Header === 'string' && ['s.no', 'sl no', 'sno', 'sl.no', 's no'].includes(column.Header.toLowerCase().trim()))) ? '50px' : undefined,
-                        textAlign: column.align || (column.columns || column.headerClassName?.includes('text-center') ? 'center' : 'left')
-                      }}
-                    >
-                      <div className={`flex items-center ${column.columns || column.headerClassName?.includes('text-center') || column.align === 'center' ? 'justify-center' : ''}`}>
-                        {typeof column.Header === 'function' ? column.Header() : column.Header}
-                        {!disableSorting && !column.disableSorting && !column.columns && (
-                          <span className="ml-1">
-                            {sortConfig?.key === column.id && (
-                              sortConfig?.direction === 'asc' ?
-                                <ChevronUp className="w-4 h-4" /> :
-                                <ChevronDown className="w-4 h-4" />
-                            )}
-                          </span>
-                        )}
-                      </div>
-                      {/* Resize Handle - only for leaf columns */}
-                      {!column.columns && (
-                        <div
-                          className="absolute top-0 right-0 h-full w-1 cursor-col-resize hover:bg-[#D0A45D] z-10"
-                          onMouseDown={(e) => handleMouseDown(e, column.id)}
-                        />
-                      )}
-                    </th>
-                  ))}
-                  {groupIndex === 0 && showActions && (
-                  <th
-                      rowSpan={headerGroups.length}
-                      className="sticky top-0 z-20 bg-[#082A59] px-2 py-1.5 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#174B7A]"
-                      style={Object.keys(columnWidths).length > 0 ? { width: '150px' } : {}}
-                    >
-                      Actions
-                    </th>
-                  )}
-                </tr>
-              ))}
-              {showToolbar && showColumnFilters && showFilters && (
-                <tr className="bg-secondary-50 ">
-                  {enhancedColumns.map((column) => {
-                    const isMaster = isMasterColumn(column);
-                    const dropdownOpts = columnDropdownOptions[column.id] || [];
-
-                    return (
+              <thead className="bg-[#082A59] text-sm font-semibold uppercase tracking-wide text-white">
+                {headerGroups.map((headerGroup, groupIndex) => (
+                  <tr key={groupIndex}>
+                    {headerGroup.map((column) => (
                       <th
-                        key={`filter-${column.id}`}
-                        className="px-2 py-1 border-r border-gray-600 last:border-r-0 sticky z-20 bg-secondary-50"
-                        style={{ 
-                          top: headerGroups.length === 2 ? '72px' : '36px',
-                          width: columnWidths[column.id] ? `${columnWidths[column.id]}px` : (typeof column.width === 'number' ? `${column.width}px` : column.width || 'auto') 
+                        key={column.id}
+                        colSpan={column.colSpan}
+                        rowSpan={column.rowSpan}
+                        className={`sticky z-20 bg-[#082A59] relative px-2 py-1.5 text-left text-[11px] font-bold uppercase tracking-wide ${!disableSorting && !column.disableSorting && !column.columns ? 'cursor-pointer' : ''} border-r border-b border-[#174B7A] last:border-r-0 ${column.headerClassName || 'text-white'}`}
+                        onClick={() => !disableSorting && !column.disableSorting && !column.columns && column.id !== 'select' && handleSort(column.id)}
+                        style={{
+                          top: groupIndex === 0 ? '0px' : '36px',
+                          width: columnWidths[column.id] ? `${columnWidths[column.id]}px` : (column.width ? `${column.width}px` : (
+                            (column.accessor === 'serialNo' || column.id === 'serialNo' || (typeof column.Header === 'string' && ['s.no', 'sl no', 'sno', 'sl.no', 's no'].includes(column.Header.toLowerCase().trim()))) ? '50px' : 'auto'
+                          )),
+                          minWidth: column.minWidth ? `${column.minWidth}px` : (column.width ? `${column.width}px` : (
+                            (column.accessor === 'serialNo' || column.id === 'serialNo' || (typeof column.Header === 'string' && ['s.no', 'sl no', 'sno', 'sl.no', 's no'].includes(column.Header.toLowerCase().trim()))) ? '50px' : 'auto'
+                          )),
+                          maxWidth: (column.accessor === 'serialNo' || column.id === 'serialNo' || (typeof column.Header === 'string' && ['s.no', 'sl no', 'sno', 'sl.no', 's no'].includes(column.Header.toLowerCase().trim()))) ? '50px' : undefined,
+                          textAlign: column.align || (column.columns || column.headerClassName?.includes('text-center') ? 'center' : 'left')
                         }}
                       >
-                        {!column.disableFilters ? (
-                          column.Filter ? (
-                            // Use custom filter component if provided
-                            <column.Filter
-                              column={{
-                                id: column.id,
-                                filterValue: columnFilters[column.id] || {},
-                                setFilter: (value: any) => handleColumnFilterChange(column.id, value)
-                              }}
-                            />
-                          ) : isMaster ? (
-                            // Use Dropdown/Select filter for master data columns
-                            <SelectColumnFilter
-                              column={{
-                                id: column.id,
-                                Header: column.Header,
-                                filterValue: columnFilters[column.id] || '',
-                                setFilter: (value: any) => handleColumnFilterChange(column.id, value)
-                              }}
-                              options={dropdownOpts}
-                            />
-                          ) : (
-                            // Use default filter
-                            <DefaultColumnFilter
-                              column={{
-                                filterValue: columnFilters[column.id] || '',
-                                setFilter: (value: any) => handleColumnFilterChange(column.id, value)
-                              }}
-                            />
-                          )
-                        ) : (
-                          <div className="h-8"></div> // Empty space for columns without filters
+                        <div className={`flex items-center ${column.columns || column.headerClassName?.includes('text-center') || column.align === 'center' ? 'justify-center' : ''}`}>
+                          {typeof column.Header === 'function' ? column.Header() : column.Header}
+                          {!disableSorting && !column.disableSorting && !column.columns && (
+                            <span className="ml-1">
+                              {sortConfig?.key === column.id && (
+                                sortConfig?.direction === 'asc' ?
+                                  <ChevronUp className="w-4 h-4" /> :
+                                  <ChevronDown className="w-4 h-4" />
+                              )}
+                            </span>
+                          )}
+                        </div>
+                        {/* Resize Handle - only for leaf columns */}
+                        {!column.columns && (
+                          <div
+                            className="absolute top-0 right-0 h-full w-1 cursor-col-resize hover:bg-[#D0A45D] z-10"
+                            onMouseDown={(e) => handleMouseDown(e, column.id)}
+                          />
                         )}
                       </th>
-                    );
-                  })}
-                  {showActions && (
-                    <th
-                      className="px-2 py-1 border-r border-gray-600 sticky z-20 bg-secondary-50"
-                      style={{ 
-                        top: headerGroups.length === 2 ? '72px' : '36px',
-                        ...(Object.keys(columnWidths).length > 0 ? { width: '150px' } : {}) 
-                      }}
-                    ></th>
-                  )}
-                </tr>
-              )}
-            </thead>
-
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td
-                    colSpan={enhancedColumns.length + (showActions ? 1 : 0)}
-                    className="px-6 py-10 text-center"
-                  >
-                    <div className="flex justify-center items-center space-x-2">
-                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
-                      <span className="text-secondary-500 font-medium">Loading data...</span>
-                    </div>
-                  </td>
-                </tr>
-              ) : (virtualScroll ? virtualItems.length > 0 : paginatedData.length > 0) ? (
-                <>
-                  {virtualScroll && paddingTop > 0 && (
-                    <tr>
-                      <td colSpan={enhancedColumns.length + (showActions ? 1 : 0)} style={{ height: `${paddingTop}px`, padding: 0, border: 0 }}></td>
-                    </tr>
-                  )}
-                  {(virtualScroll ? virtualItems : paginatedData).map((itemOrRow: any, mapIdx: number) => {
-                    const index = virtualScroll ? (itemOrRow as any).index : mapIdx;
-                    const row = virtualScroll ? paginatedData[index] : itemOrRow;
-                    const details = renderRowDetails ? renderRowDetails(row) : null;
-                    const rowId = getRowId ? getRowId(row) : (row.id !== undefined ? `row-${row.id}` : undefined);
-                    const key = virtualScroll
-                      ? (itemOrRow as any).key
-                      : (rowId ? `${rowId}-${index}` : (row?.pieceNo ? `row-${row.pieceNo}-${index}` : mapIdx));
-                    const rowContent = (
-                      <tr
-                        key={key}
-                        id={rowId}
-                        data-record-row
-                        onClick={() => onRowClick?.(row)}
-                        onDoubleClick={() => onRowDoubleClick?.(row)}
-                        className={`${
-                          highlightRowId != null && row.id === highlightRowId
-                            ? 'bg-[var(--primary-100)] ring-2 ring-inset ring-[var(--primary-500)] transition-all duration-500'
-                            : (getRowClassName?.(row) || 'bg-white')
-                        } border-slate-200 transition hover:bg-[var(--primary-50)] ${onRowClick ? 'cursor-pointer' : ''}`}
+                    ))}
+                    {groupIndex === 0 && showActions && (
+                      <th
+                        rowSpan={headerGroups.length}
+                        className="sticky top-0 z-20 bg-[#082A59] px-2 py-1.5 text-left text-xs font-bold text-white uppercase tracking-wider border-r border-[#174B7A]"
+                        style={Object.keys(columnWidths).length > 0 ? { width: '150px' } : {}}
                       >
-                        {enhancedColumns.map((column, colIdx) => (
-                          <td
-                            key={column.id || colIdx}
-                            style={{
-                              width: columnWidths[column.id] ? `${columnWidths[column.id]}px` : (typeof column.width === 'number' ? `${column.width}px` : column.width || 'auto'),
-                              minWidth: columnWidths[column.id] ? `${columnWidths[column.id]}px` : (column.minWidth ? `${column.minWidth}px` : (typeof column.width === 'number' ? `${column.width}px` : undefined)),
-                              maxWidth: columnWidths[column.id] ? `${columnWidths[column.id]}px` : (typeof column.width === 'number' ? `${column.width}px` : undefined),
-                            }}
-                            className={`border-b border-r border-slate-300 px-2 py-1 text-left align-middle ${bodyCellClassName || 'text-[12.5px]'} ${column.isSectionStart ? 'border-l-4 border-l-[#D0A45D]' : ''} ${column.cellClassName || ''}`}
-                          >
-                            <div className={column.cellContentClassName !== undefined ? column.cellContentClassName : (cellContentClassName !== undefined ? cellContentClassName : "overflow-hidden whitespace-nowrap text-ellipsis")}>
-                              {formatCellValue(column, row, mapIdx)}
-                            </div>
-                          </td>
-                        ))}
-                        {showActions && (
-                          <td
-                            className="px-1.5 py-1 whitespace-nowrap text-xs text-right border-b border-r border-slate-600"
-                            style={Object.keys(columnWidths).length > 0 ? { width: '150px' } : {}}
-                            onClick={e => e.stopPropagation()}
-                          >
-                            {renderRowActions(row)}
-                          </td>
-                        )}
-                      </tr>
-                    );
-
-                    if (details) {
-                      return (
-                        <React.Fragment key={row.id || index}>
-                          {rowContent}
-                          {details}
-                        </React.Fragment>
-                      );
-                    }
-
-                    return rowContent;
-                  })}
-                  {virtualScroll && paddingBottom > 0 && (
-                    <tr>
-                      <td colSpan={enhancedColumns.length + (showActions ? 1 : 0)} style={{ height: `${paddingBottom}px`, padding: 0, border: 0 }}></td>
-                    </tr>
-                  )}
-                </>
-              ) : (
-                <tr>
-                  <td
-                    colSpan={enhancedColumns.length + (showActions ? 1 : 0)}
-                    className="px-6 py-16 text-center"
-                  >
-                    <div className="mx-auto flex max-w-md flex-col items-center gap-3">
-                      <div className="rounded-full bg-slate-100 p-4 text-slate-400">
-                        <Search className="h-8 w-8" />
-                      </div>
-                      <p className="text-base font-semibold text-slate-700">
-                        {emptyMessage || (hasActiveFilters ? 'No records match the current filters' : 'No records available yet')}
-                      </p>
-                      {hasActiveFilters && (
-                        <button
-                          onClick={clearAllFilters}
-                          className="text-sm font-medium text-[var(--primary)] underline-offset-4 hover:underline"
-                        >
-                          Clear filters to view everything
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              )}
-              {summaryRows.length > 0 && summaryRows.map((row, index) => {
-                const isGrand = row[Object.keys(row)[0]] === "GRAND TOTAL" || row[Object.keys(row)[0]] === grandTotalLabel;
-                const labelValue = row[Object.keys(row)[0]];
-
-                return (
-                  <tr
-                    key={`summary-${index}`}
-                    className={`font-bold ${isGrand ? 'bg-[#EAF1F7]' : 'bg-slate-100'}`}
-                  >
-                    {enhancedColumns.map((column, colIdx) => {
-                      const value = row[column.accessorKey];
-                      const isTotalColumn = totalColumnKeys && totalColumnKeys.includes(column.accessorKey);
-
-                      const firstTotalColumnIndex = totalColumnKeys && totalColumnKeys.length > 0
-                        ? enhancedColumns.findIndex(col => totalColumnKeys.includes(col.accessorKey))
-                        : -1;
-
-                      const shouldShowLabel = firstTotalColumnIndex > 0 ? colIdx === firstTotalColumnIndex - 1 : colIdx === 0;
-
-                      let displayValue = isTotalColumn ? value : "";
-                      const numVal = typeof value === 'number' ? value : (value != null && value !== '' ? Number(value) : NaN);
-
-                      if (isTotalColumn && !isNaN(numVal)) {
-                        if (typeof title === 'string' && title.toLowerCase().includes('salary')) {
-                          const isOtHoursColumn = column.accessorKey === 'otHoursWorked';
-                          if (isOtHoursColumn) {
-                            displayValue = numVal.toFixed(2);
-                          } else {
-                            displayValue = Math.round(numVal).toLocaleString('en-IN');
-                          }
-                        } else if (typeof title === 'string' && title.toLowerCase().includes('ledger')) {
-                          displayValue = numVal.toFixed(3);
-                        } else {
-                          displayValue = numVal % 1 === 0
-                            ? numVal.toLocaleString('en-IN')
-                            : numVal.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 3 });
-                        }
-                      }
+                        Actions
+                      </th>
+                    )}
+                  </tr>
+                ))}
+                {showToolbar && showColumnFilters && showFilters && (
+                  <tr className="bg-secondary-50 ">
+                    {enhancedColumns.map((column) => {
+                      const isMaster = isMasterColumn(column);
+                      const dropdownOpts = columnDropdownOptions[column.id] || [];
 
                       return (
-                        <td
-                          key={colIdx}
-                          className={`border-b border-r border-slate-400 px-3 py-2 text-[15px] font-bold text-slate-900 ${
-                            isTotalColumn ? 'text-right' : 'text-left'
-                          }`}
+                        <th
+                          key={`filter-${column.id}`}
+                          className="px-2 py-1 border-r border-gray-600 last:border-r-0 sticky z-20 bg-secondary-50"
+                          style={{
+                            top: headerGroups.length === 2 ? '72px' : '36px',
+                            width: columnWidths[column.id] ? `${columnWidths[column.id]}px` : (typeof column.width === 'number' ? `${column.width}px` : column.width || 'auto')
+                          }}
                         >
-                          {shouldShowLabel ? labelValue : (isTotalColumn ? displayValue : "")}
-                        </td>
+                          {!column.disableFilters ? (
+                            column.Filter ? (
+                              // Use custom filter component if provided
+                              <column.Filter
+                                column={{
+                                  id: column.id,
+                                  filterValue: columnFilters[column.id] || {},
+                                  setFilter: (value: any) => handleColumnFilterChange(column.id, value)
+                                }}
+                              />
+                            ) : isMaster ? (
+                              // Use Dropdown/Select filter for master data columns
+                              <SelectColumnFilter
+                                column={{
+                                  id: column.id,
+                                  Header: column.Header,
+                                  filterValue: columnFilters[column.id] || '',
+                                  setFilter: (value: any) => handleColumnFilterChange(column.id, value)
+                                }}
+                                options={dropdownOpts}
+                              />
+                            ) : (
+                              // Use default filter
+                              <DefaultColumnFilter
+                                column={{
+                                  filterValue: columnFilters[column.id] || '',
+                                  setFilter: (value: any) => handleColumnFilterChange(column.id, value)
+                                }}
+                              />
+                            )
+                          ) : (
+                            <div className="h-8"></div> // Empty space for columns without filters
+                          )}
+                        </th>
                       );
                     })}
-                    {showActions && <td className="border-b border-r border-slate-400 px-2 py-1 text-[13px] font-bold text-black"></td>}
+                    {showActions && (
+                      <th
+                        className="px-2 py-1 border-r border-gray-600 sticky z-20 bg-secondary-50"
+                        style={{
+                          top: headerGroups.length === 2 ? '72px' : '36px',
+                          ...(Object.keys(columnWidths).length > 0 ? { width: '150px' } : {})
+                        }}
+                      ></th>
+                    )}
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                )}
+              </thead>
+
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td
+                      colSpan={enhancedColumns.length + (showActions ? 1 : 0)}
+                      className="px-6 py-10 text-center"
+                    >
+                      <div className="flex justify-center items-center space-x-2">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
+                        <span className="text-secondary-500 font-medium">Loading data...</span>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (virtualScroll ? virtualItems.length > 0 : paginatedData.length > 0) ? (
+                  <>
+                    {virtualScroll && paddingTop > 0 && (
+                      <tr>
+                        <td colSpan={enhancedColumns.length + (showActions ? 1 : 0)} style={{ height: `${paddingTop}px`, padding: 0, border: 0 }}></td>
+                      </tr>
+                    )}
+                    {(virtualScroll ? virtualItems : paginatedData).map((itemOrRow: any, mapIdx: number) => {
+                      const index = virtualScroll ? (itemOrRow as any).index : mapIdx;
+                      const row = virtualScroll ? paginatedData[index] : itemOrRow;
+                      const details = renderRowDetails ? renderRowDetails(row) : null;
+                      const rowId = getRowId ? getRowId(row) : (row.id !== undefined ? `row-${row.id}` : undefined);
+                      const key = virtualScroll
+                        ? (itemOrRow as any).key
+                        : (rowId ? `${rowId}-${index}` : (row?.pieceNo ? `row-${row.pieceNo}-${index}` : mapIdx));
+                      const rowContent = (
+                        <tr
+                          key={key}
+                          id={rowId}
+                          data-record-row
+                          onClick={() => onRowClick?.(row)}
+                          onDoubleClick={() => onRowDoubleClick?.(row)}
+                          className={`${highlightRowId != null && row.id === highlightRowId
+                            ? 'bg-[var(--primary-100)] ring-2 ring-inset ring-[var(--primary-500)] transition-all duration-500'
+                            : (getRowClassName?.(row) || 'bg-white')
+                            } border-slate-200 transition hover:bg-[var(--primary-50)] ${onRowClick ? 'cursor-pointer' : ''}`}
+                        >
+                          {enhancedColumns.map((column, colIdx) => (
+                            <td
+                              key={column.id || colIdx}
+                              style={{
+                                width: columnWidths[column.id] ? `${columnWidths[column.id]}px` : (typeof column.width === 'number' ? `${column.width}px` : column.width || 'auto'),
+                                minWidth: columnWidths[column.id] ? `${columnWidths[column.id]}px` : (column.minWidth ? `${column.minWidth}px` : (typeof column.width === 'number' ? `${column.width}px` : undefined)),
+                                maxWidth: columnWidths[column.id] ? `${columnWidths[column.id]}px` : (typeof column.width === 'number' ? `${column.width}px` : undefined),
+                              }}
+                              className={`border-b border-r border-slate-300 px-2 py-1 text-left align-middle ${bodyCellClassName || 'text-[12.5px]'} ${column.isSectionStart ? 'border-l-4 border-l-[#D0A45D]' : ''} ${column.cellClassName || ''}`}
+                            >
+                              <div className={column.cellContentClassName !== undefined ? column.cellContentClassName : (cellContentClassName !== undefined ? cellContentClassName : "overflow-hidden whitespace-nowrap text-ellipsis")}>
+                                {formatCellValue(column, row, mapIdx)}
+                              </div>
+                            </td>
+                          ))}
+                          {showActions && (
+                            <td
+                              className="px-1.5 py-1 whitespace-nowrap text-xs text-right border-b border-r border-slate-600"
+                              style={Object.keys(columnWidths).length > 0 ? { width: '150px' } : {}}
+                              onClick={e => e.stopPropagation()}
+                            >
+                              {renderRowActions(row)}
+                            </td>
+                          )}
+                        </tr>
+                      );
+
+                      if (details) {
+                        return (
+                          <React.Fragment key={row.id || index}>
+                            {rowContent}
+                            {details}
+                          </React.Fragment>
+                        );
+                      }
+
+                      return rowContent;
+                    })}
+                    {virtualScroll && paddingBottom > 0 && (
+                      <tr>
+                        <td colSpan={enhancedColumns.length + (showActions ? 1 : 0)} style={{ height: `${paddingBottom}px`, padding: 0, border: 0 }}></td>
+                      </tr>
+                    )}
+                  </>
+                ) : (
+                  <tr>
+                    <td
+                      colSpan={enhancedColumns.length + (showActions ? 1 : 0)}
+                      className="px-6 py-16 text-center"
+                    >
+                      <div className="mx-auto flex max-w-md flex-col items-center gap-3">
+                        <div className="rounded-full bg-slate-100 p-4 text-slate-400">
+                          <Search className="h-8 w-8" />
+                        </div>
+                        <p className="text-base font-semibold text-slate-700">
+                          {emptyMessage || (hasActiveFilters ? 'No records match the current filters' : 'No records available yet')}
+                        </p>
+                        {hasActiveFilters && (
+                          <button
+                            onClick={clearAllFilters}
+                            className="text-sm font-medium text-[var(--primary)] underline-offset-4 hover:underline"
+                          >
+                            Clear filters to view everything
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                )}
+                {summaryRows.length > 0 && summaryRows.map((row, index) => {
+                  const isGrand = row[Object.keys(row)[0]] === "GRAND TOTAL" || row[Object.keys(row)[0]] === grandTotalLabel;
+                  const labelValue = row[Object.keys(row)[0]];
+
+                  return (
+                    <tr
+                      key={`summary-${index}`}
+                      className={`font-bold ${isGrand ? 'bg-[#EAF1F7]' : 'bg-slate-100'}`}
+                    >
+                      {enhancedColumns.map((column, colIdx) => {
+                        const value = row[column.accessorKey];
+                        const isTotalColumn = totalColumnKeys && totalColumnKeys.includes(column.accessorKey);
+
+                        const firstTotalColumnIndex = totalColumnKeys && totalColumnKeys.length > 0
+                          ? enhancedColumns.findIndex(col => totalColumnKeys.includes(col.accessorKey))
+                          : -1;
+
+                        const shouldShowLabel = firstTotalColumnIndex > 0 ? colIdx === firstTotalColumnIndex - 1 : colIdx === 0;
+
+                        let displayValue = isTotalColumn ? value : "";
+                        const numVal = typeof value === 'number' ? value : (value != null && value !== '' ? Number(value) : NaN);
+
+                        if (isTotalColumn && !isNaN(numVal)) {
+                          if (typeof title === 'string' && title.toLowerCase().includes('salary')) {
+                            const isOtHoursColumn = column.accessorKey === 'otHoursWorked';
+                            if (isOtHoursColumn) {
+                              displayValue = numVal.toFixed(2);
+                            } else {
+                              displayValue = Math.round(numVal).toLocaleString('en-IN');
+                            }
+                          } else if (typeof title === 'string' && title.toLowerCase().includes('ledger')) {
+                            displayValue = numVal.toFixed(3);
+                          } else {
+                            displayValue = numVal % 1 === 0
+                              ? numVal.toLocaleString('en-IN')
+                              : numVal.toLocaleString('en-IN', { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+                          }
+                        }
+
+                        return (
+                          <td
+                            key={colIdx}
+                            className={`border-b border-r border-slate-400 px-3 py-2 text-[15px] font-bold text-slate-900 ${isTotalColumn ? 'text-right' : 'text-left'
+                              }`}
+                          >
+                            {shouldShowLabel ? labelValue : (isTotalColumn ? displayValue : "")}
+                          </td>
+                        );
+                      })}
+                      {showActions && <td className="border-b border-r border-slate-400 px-2 py-1 text-[13px] font-bold text-black"></td>}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
@@ -3837,11 +3787,10 @@ const applyCustomFilter = useCallback((data: any[], column: any, filterValue: an
                     <button
                       key={pageNum}
                       onClick={() => setCurrentPage(pageNum)}
-                      className={`min-w-[2.5rem] rounded-xl px-3 py-2 text-sm font-semibold transition ${
-                        safeCurrentPage === pageNum
-                          ? 'bg-primary text-white shadow-sm'
-                          : 'border border-slate-200 bg-white text-slate-700 hover:bg-[var(--primary-50)]'
-                      }`}
+                      className={`min-w-[2.5rem] rounded-xl px-3 py-2 text-sm font-semibold transition ${safeCurrentPage === pageNum
+                        ? 'bg-primary text-white shadow-sm'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-[var(--primary-50)]'
+                        }`}
                     >
                       {pageNum}
                     </button>

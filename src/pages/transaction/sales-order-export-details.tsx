@@ -20,7 +20,12 @@ interface categoryFormData {
   status: string;
 }
 
-export function SalesOrderExportDetails() {
+export interface SalesOrderExportDetailsProps {
+  activeTab?: string;
+  onTabChange?: (tab: string) => void;
+}
+
+export function SalesOrderExportDetails({ activeTab = "export", onTabChange }: SalesOrderExportDetailsProps = {}) {
   const { user } = useAuth();
 
   const { salesOrderList,paginationInfo } = useSelector((state: RootState) => state.salesOrder);
@@ -396,19 +401,62 @@ const handleCompleteOrder = useCallback((order: any) => {
         
       </div> */}
 
-      <div className="flex gap-4 border-b mb-4">
-        <button
-          className={`pb-2 px-4 ${activeSubTab === "open" ? "border-b-2 border-blue-500 text-blue-500 font-semibold" : "text-gray-600"}`}
-          onClick={() => handleSubTabChange('open')}
-        >
-          Open
-        </button>
-        <button
-          className={`pb-2 px-4 ${activeSubTab === "completed" ? "border-b-2 border-blue-500 text-blue-500 font-semibold" : "text-gray-600"}`}
-          onClick={() => handleSubTabChange('completed')}
-        >
-          Completed
-        </button>
+      {/* Top Filter Bar: Domestic/Export + Open/Completed */}
+      <div className="flex flex-wrap items-center gap-3 mb-2.5">
+        {onTabChange && (
+          <div className="inline-flex items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/80 shadow-2xs">
+            <button
+              type="button"
+              className={`rounded-lg px-3.5 py-1 text-xs font-semibold transition-all ${
+                activeTab === "domestic"
+                  ? "bg-[#082A59] text-white shadow-sm"
+                  : "text-slate-600 hover:text-[#082A59] hover:bg-white/60"
+              }`}
+              onClick={() => onTabChange("domestic")}
+            >
+              Sales Order Domestic
+            </button>
+            <button
+              type="button"
+              className={`rounded-lg px-3.5 py-1 text-xs font-semibold transition-all ${
+                activeTab === "export"
+                  ? "bg-[#008F8C] text-white shadow-sm"
+                  : "text-slate-600 hover:text-[#008F8C] hover:bg-white/60"
+              }`}
+              onClick={() => onTabChange("export")}
+            >
+              Sales Order Export
+            </button>
+          </div>
+        )}
+
+        {onTabChange && <div className="h-5 w-px bg-slate-200 hidden sm:block" />}
+
+        {/* Open / Completed Pills */}
+        <div className="inline-flex items-center gap-1 p-1 bg-slate-100/90 rounded-xl border border-slate-200/80 shadow-2xs">
+          <button
+            type="button"
+            className={`rounded-lg px-3.5 py-1 text-xs font-semibold transition-all ${
+              activeSubTab === "open"
+                ? "bg-[#082A59] text-white shadow-sm"
+                : "text-slate-600 hover:text-[#082A59] hover:bg-white/60"
+            }`}
+            onClick={() => handleSubTabChange('open')}
+          >
+            Open
+          </button>
+          <button
+            type="button"
+            className={`rounded-lg px-3.5 py-1 text-xs font-semibold transition-all ${
+              activeSubTab === "completed"
+                ? "bg-[#008F8C] text-white shadow-sm"
+                : "text-slate-600 hover:text-[#008F8C] hover:bg-white/60"
+            }`}
+            onClick={() => handleSubTabChange('completed')}
+          >
+            Completed
+          </button>
+        </div>
       </div>
       <DataTable
       title=""
